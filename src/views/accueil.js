@@ -7,10 +7,32 @@ import { esc } from '../lib/ui.js';
 import { render } from '../app.js';
 import { startGuide, quickLinksHTML, bindQuickLinks } from './guide.js';
 import { openSettings } from './reglages.js';
+import { openReminders } from './rappels.js';
+import { openDataInfo } from './donnees.js';
+import * as cloud from '../lib/cloud.js';
+import * as push from '../lib/push.js';
+import { save } from '../data/store.js';
 
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 let hideInstall = false;
+let seenReminders = false;
+try { seenReminders = localStorage.getItem('aurora-rappels-vu') === '1'; } catch (e) { /* rien */ }
+
+// Comptes créés avant l'écran de consentement : on demande l'accord une fois, sans bloquer l'appli.
+function consentCard() {
+  if (!cloud.user || S.consent.account) return '';
+  return `<div class="card stack" style="margin-bottom:12px;border-color:rgb(255 230 109 / .45)"><b style="font-weight:600">Ton accord pour ton compte</b>
+    <p class="lead" style="margin:0">Ton journal est enregistré dans ton compte, à Paris. Il peut contenir des informations sur ta santé (énergie, émotions, corps) : on a besoin de ton accord explicite pour continuer à le garder.</p>
+    <div class="row"><button class="btn small" type="button" id="consentOk">J'accepte</button><button class="link" type="button" id="consentInfo">Tout savoir sur tes données</button></div>
+    <p class="lead" style="margin:0;font-size:12px">Si tu préfères ne plus avoir de compte : roue en haut à droite → Tout effacer, ou écris à Jenny.</p></div>`;
+}
+function remindersCard() {
+  if (seenReminders || push.isOn() || push.support() === 'none') return '';
+  return `<div class="card stack" style="margin-bottom:12px"><b style="font-weight:600">Nouveau : des rappels doux, si tu veux</b>
+    <p class="lead" style="margin:0">Ta matinée, ton point du soir, ta semaine, et des petits check-ins en option. Tu choisis lesquels et à quelle heure.</p>
+    <div class="row"><button class="btn small" type="button" id="remGo">Choisir mes rappels</button><button class="link" type="button" id="remLater">Pas maintenant</button></div></div>`;
+}
 try { hideInstall = localStorage.getItem('aurora-hide-install') === '1'; } catch (e) { /* rien */ }
 
 function installCard() {
@@ -50,6 +72,7 @@ export function renderAccueil() {
   const name = S.profile.name ? ' ' + esc(S.profile.name) : '';
   let h = `<p class="home-hello">${hello}${name}, <em>par quoi on commence ?</em></p><p class="lead">L'étape mise en avant correspond au moment de la journée. Tu peux toujours choisir une autre porte.</p>`;
   if (!S.profile.done) h += `<div class="card stack" style="border-color:rgb(255 230 109 / .45);margin-bottom:12px"><b style="font-weight:600">Fais d'Auror-Agenda ton agenda</b><p class="lead" style="margin:0">Quelques questions, une à la fois : tes enfants, ton sport, tes moments fixes, tes catégories. Les horaires fixes se poseront tout seuls dans ton agenda.</p><div><button class="btn small" type="button" id="guideGo">Personnaliser · 3 min</button></div></div>`;
+  h += consentCard() + remindersCard();
   if (S.isSample) h += `<div class="card" style="border-style:dashed"><p class="lead" style="margin:0">Tu regardes une semaine d'exemple. Quand tu es prête, efface-la depuis les réglages (roue en haut à droite).</p></div>`;
   h += `<div class="steps">`;
   steps.forEach(s => {
@@ -64,6 +87,11 @@ export function bindAccueil(v) {
   q('#guideGo')?.addEventListener('click', startGuide);
   q('#start')?.addEventListener('click', () => go('plan', { planMode: 'semaine', weekStart: mondayOf(today()) }));
   q('#haveAcct')?.addEventListener('click', openSettings);
+  q('#consentOk')?.addEventListener('click', () => { S.consent.account = new Date().toISOString(); save(); render(); });
+  q('#consentInfo')?.addEventListener('click', () => openDataInfo());
+  const seen = () => { seenReminders = true; try { localStorage.setItem('aurora-rappels-vu', '1'); } catch (e) { /* rien */ } };
+  q('#remGo')?.addEventListener('click', () => { seen(); render(); openReminders(); });
+  q('#remLater')?.addEventListener('click', () => { seen(); render(); });
   bindQuickLinks(v);
   q('#hideInstall')?.addEventListener('click', () => { hideInstall = true; try { localStorage.setItem('aurora-hide-install', '1'); } catch (e) { /* rien */ } render(); });
   v.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {

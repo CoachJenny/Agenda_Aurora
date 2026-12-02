@@ -9,6 +9,14 @@ const SCHEMA = 1;
 
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
 
+export const defaultReminders = () => ({
+  matin: { on: true, min: 8 * 60 },
+  mimatin: { on: false, min: 10 * 60 + 30 },
+  miaprem: { on: false, min: 15 * 60 + 30 },
+  soir: { on: true },
+  semaine: { on: false, day: 7, min: 18 * 60 }
+});
+
 const empty = () => ({
   schema: SCHEMA,
   blocks: [],        // { id, layer: 'plan'|'real', date, start, end, theme, title, note, fixed, fromId?, status?, replacedBy? }
@@ -27,7 +35,9 @@ const empty = () => ({
   tasks: [],         // tâches à placer : { id, title, created } (une liste qui court de semaine en semaine)
   recApplied: {},    // lundi -> [id des moments fixes déjà posés cette semaine-là]
   profile: { done: false, name: '', kids: null, sports: [], custody: null },
-  nudge: { off: false, last: null }, // proposition de check-in quand le réel change : last = { date, min } de la dernière proposition ou du dernier check-in
+  nudge: { off: false, last: null },
+  reminders: defaultReminders(),     // rappels sur le téléphone : heures en minutes ; semaine.day en jour ISO (7 = dimanche)
+  consent: {},                       // { account: date de l'accord pour le compte, rappels: date de l'activation des rappels } // proposition de check-in quand le réel change : last = { date, min } de la dernière proposition ou du dernier check-in
   // custody : { refMonday: lundi d'une semaine A, grid: { A: [[matin, soir] × 7], B: [...] } } en garde partagée
   isSample: false
 });
@@ -50,6 +60,8 @@ function migrate(x) {
   x.recApplied ??= {};
   x.tasks ??= [];
   x.nudge ??= { off: false, last: null };
+  x.reminders = { ...defaultReminders(), ...(x.reminders || {}) };
+  x.consent ??= {};
   x.profile ??= { done: false, name: '', kids: null, sports: [] };
   return x;
 }

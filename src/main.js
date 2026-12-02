@@ -29,6 +29,7 @@ import { renderSynthese, bindSynthese } from './views/synthese.js';
 import { renderJournal, bindJournal } from './views/journal.js';
 import { applyRecurring, landing } from './data/store.js';
 import { initCloud } from './lib/cloud.js';
+import { refresh as refreshReminders } from './lib/push.js';
 import { mondayOf, addDays } from './lib/time.js';
 
 const VIEWS = {
@@ -102,6 +103,8 @@ function openAtRightPlace() {
 openAtRightPlace();
 // Compte : si la cliente est connectée, on reprend la dernière version de son journal puis on rafraîchit.
 initCloud();
+// Rappels : on renvoie les heures et le fuseau horaire à jour au serveur (et on nettoie si l'autorisation a été retirée).
+refreshReminders(4000);
 
 // Quand on revient après un moment (ou un autre jour), on rouvre au bon endroit ; sinon on rafraîchit simplement.
 let hiddenAt = 0, hiddenDay = today();

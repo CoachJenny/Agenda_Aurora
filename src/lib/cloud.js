@@ -7,8 +7,8 @@ import { S, setSaveHook, replaceData, snapshot, hasAnyData } from '../data/store
 import { render } from '../app.js';
 import { $, toast } from './ui.js';
 
-const SUPABASE_URL = 'https://qrpzzbufiziiyekfqpvj.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_z8HRb4q6qB0szTUn7SgiVQ_arUaxYAV'; // clé publique, faite pour être dans l'appli
+export const SUPABASE_URL = 'https://qrpzzbufiziiyekfqpvj.supabase.co';
+export const SUPABASE_KEY = 'sb_publishable_z8HRb4q6qB0szTUn7SgiVQ_arUaxYAV'; // clé publique, faite pour être dans l'appli
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'aurora-auth' }
