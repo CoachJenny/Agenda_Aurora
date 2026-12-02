@@ -1,5 +1,13 @@
 // Point d'entrée : styles, navigation entre les onglets, service worker.
 
+// Polices intégrées à l'appli (plus d'appel à Google Fonts à chaque ouverture)
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/playfair-display/latin-500.css';
+import '@fontsource/playfair-display/latin-600.css';
+import '@fontsource/playfair-display/latin-400-italic.css';
+import '@fontsource/playfair-display/latin-500-italic.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import { registerSW } from 'virtual:pwa-register';
