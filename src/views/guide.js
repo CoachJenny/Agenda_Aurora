@@ -22,6 +22,24 @@ const KID_PRESETS = [
   { key: 'diner', title: 'Dîner, bain, coucher', days: [0, 1, 2, 3, 4, 5, 6], start: 1140, end: 1260 }
 ];
 
+// Brouillon du paramétrage complet : gardé sur le téléphone à chaque étape, pour ne rien perdre
+// si l'on quitte l'appli ou touche un onglet ; repris au prochain lancement, effacé à la validation.
+const DRAFT = 'aurora-guide-brouillon';
+const DRAFT_DAYS = 14;
+function saveDraft() {
+  const g = app.guide;
+  if (!g || g.focus) return;
+  try { localStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), step: g.step, d: g.d, themesTuned: g.themesTuned, used: g.used })); } catch (e) { /* rien */ }
+}
+function loadDraft() {
+  try {
+    const x = JSON.parse(localStorage.getItem(DRAFT) || 'null');
+    return x && Date.now() - x.at < DRAFT_DAYS * 864e5 ? x : null;
+  } catch (e) { return null; }
+}
+const dropDraft = () => { try { localStorage.removeItem(DRAFT); } catch (e) { /* rien */ } };
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden && app.tab === 'guide') saveDraft(); });
+
 // focus : ouvre directement un seul écran (catégories, moments fixes, garde) avec Annuler / Enregistrer.
 export function startGuide(focus = null) {
   const usedThemes = new Set(S.blocks.map(b => b.theme));
@@ -44,6 +62,11 @@ export function startGuide(focus = null) {
       eveningHour: S.profile.eveningHour ?? 20 * 60 + 30
     }
   };
+  const draft = app.guide.focus ? null : loadDraft();
+  if (draft) {
+    Object.assign(app.guide, { step: draft.step, d: { ...app.guide.d, ...draft.d }, themesTuned: draft.themesTuned, used: draft.used || app.guide.used });
+    toast('On reprend où tu en étais');
+  }
   go('guide');
 }
 
@@ -244,17 +267,18 @@ export function renderGuide() {
     g.d.themes = g.d.themes.filter(keep);
   }
   const last = g.step === steps.length - 1;
+  saveDraft();
   if (g.focus) {
     return `<div class="guide"><div class="gbody">${stepHTML(id, g.d, g)}</div>
       <div class="gnav"><button class="btn ghost small" type="button" id="gQuit">Annuler</button><button class="btn" type="button" id="gDone">Enregistrer</button></div></div>`;
   }
   return `<div class="guide">
-    <div class="gprog" aria-label="Étape ${g.step + 1} sur ${steps.length}">${steps.map((s, i) => `<span class="${i < g.step ? 'done' : i === g.step ? 'cur' : ''}"></span>`).join('')}</div>
+    <div class="gprog" aria-label="Étape ${g.step + 1} sur ${steps.length}">${steps.map((s, i) => i < g.step ? `<button type="button" class="done" data-gstep="${i}" aria-label="Revenir à l'étape ${i + 1}"></button>` : `<span class="${i === g.step ? 'cur' : ''}"></span>`).join('')}</div>
     <div class="gbody">${stepHTML(id, g.d, g)}</div>
     <div class="gnav">
       ${g.step > 0 ? '<button class="btn ghost small" type="button" id="gPrev">Retour</button>' : '<button class="btn ghost small" type="button" id="gQuit">Plus tard</button>'}
-      ${last ? '<button class="btn" type="button" id="gDone">C\'est juste, je valide</button>' : `<button class="btn" type="button" id="gNext">${g.step === 0 ? 'Commencer' : 'Suivant'}</button>`}
-    </div></div>`;
+      ${last ? '<button class="btn" type="button" id="gDone">C\'est juste, je valide</button>' : g.toRecap ? '<button class="btn" type="button" id="gRecap">Revenir à la conclusion</button>' : `<button class="btn" type="button" id="gNext">${g.step === 0 ? 'Commencer' : 'Suivant'}</button>`}
+    </div>${g.toRecap && !last ? '<div style="text-align:right;margin-top:8px"><button class="link" type="button" id="gNext" style="font-size:13px">Voir l\'étape suivante</button></div>' : ''}</div>`;
 }
 
 export function bindGuide(v) {
@@ -262,12 +286,17 @@ export function bindGuide(v) {
   if (!g) return;
   const q = s => v.querySelector(s);
   const rerender = () => { render(); };
+  // Ce qu'on tape est gardé tout de suite (pas seulement au changement d'étape)
+  v.addEventListener('input', saveDraft);
+  v.addEventListener('change', saveDraft);
   const steps = visible(d);
   q('#gNext')?.addEventListener('click', () => { g.step++; rerender(); window.scrollTo(0, 0); });
+  q('#gRecap')?.addEventListener('click', () => { g.step = steps.length - 1; g.toRecap = false; rerender(); window.scrollTo(0, 0); });
+  v.querySelectorAll('[data-gstep]').forEach(b => b.onclick = () => { g.step = +b.dataset.gstep; rerender(); window.scrollTo(0, 0); });
   q('#gPrev')?.addEventListener('click', () => { g.step--; rerender(); window.scrollTo(0, 0); });
   q('#gQuit')?.addEventListener('click', () => { const back = g.returnTo; app.guide = null; go(back || 'accueil'); });
   q('#gDone')?.addEventListener('click', () => commit(d));
-  v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { g.step = visible(d).findIndex(s => s.id === b.dataset.jump); rerender(); window.scrollTo(0, 0); });
+  v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { g.step = visible(d).findIndex(s => s.id === b.dataset.jump); g.toRecap = true; rerender(); window.scrollTo(0, 0); });
 
   // Heure du soir et rappel
   onTime(v, 'gEve', m => (d.eveningHour = m));
@@ -398,6 +427,7 @@ function commit(d) {
   refreshReminders(0); // l'heure du soir a pu changer
   const focused = !!app.guide?.focus, back = app.guide?.returnTo;
   app.guide = null;
+  if (!focused) dropDraft();
   const skipped = d.rules.length - rules.length;
   toast(skipped ? `C'est enregistré. ${skipped} moment${skipped > 1 ? 's' : ''} sans jour n'a pas été posé.` : focused ? 'Enregistré' : "C'est enregistré, ton agenda est prêt");
   if (focused) go(back || 'accueil');
