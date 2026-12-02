@@ -27,6 +27,7 @@ const empty = () => ({
   tasks: [],         // tâches à placer : { id, title, created } (une liste qui court de semaine en semaine)
   recApplied: {},    // lundi -> [id des moments fixes déjà posés cette semaine-là]
   profile: { done: false, name: '', kids: null, sports: [], custody: null },
+  nudge: { off: false, last: null }, // proposition de check-in quand le réel change : last = { date, min } de la dernière proposition ou du dernier check-in
   // custody : { refMonday: lundi d'une semaine A, grid: { A: [[matin, soir] × 7], B: [...] } } en garde partagée
   isSample: false
 });
@@ -48,6 +49,7 @@ function migrate(x) {
   x.recurring ??= [];
   x.recApplied ??= {};
   x.tasks ??= [];
+  x.nudge ??= { off: false, last: null };
   x.profile ??= { done: false, name: '', kids: null, sports: [] };
   return x;
 }
@@ -186,6 +188,19 @@ export function setReplacement(p, text) {
   if (r) { r.title = text || p.title; r.replaced = !!text; }
   save();
 }
+
+// ---------- Proposer un check-in quand le réel change ----------
+// Une fois la journée commencée, avant l'heure du soir, au plus une fois toutes les deux heures.
+// Le délai repart de la dernière proposition ou du dernier check-in, quel qu'il soit.
+export const NUDGE_GAP = 120;
+export function nudgeDue(m = nowMin()) {
+  const d = today(), n = S.nudge;
+  if (n.off || !isLocked(d) || m >= eveningHour()) return false;
+  const shown = n.last && n.last.date === d ? n.last.min : -Infinity;
+  const ci = S.checkins.filter(c => c.date === d && c.start <= m).reduce((a, c) => Math.max(a, c.start), -Infinity);
+  return m - Math.max(shown, ci) >= NUDGE_GAP;
+}
+export const nudgeTouch = (m = nowMin()) => { S.nudge.last = { date: today(), min: m }; };
 
 export const runningPulse = type => S.pulses.find(p => p.type === type && p.end == null && p.date === today());
 

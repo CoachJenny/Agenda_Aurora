@@ -1,7 +1,7 @@
 // Réglages : compte, sauvegarde, restauration, effacement.
 
 import { render, go } from '../app.js';
-import { S, exportJSON, importJSON, resetAll } from '../data/store.js';
+import { S, save, exportJSON, importJSON, resetAll } from '../data/store.js';
 import { today } from '../lib/time.js';
 import { startGuide } from './guide.js';
 import { openSheet, closeSheet, toast, download, esc } from '../lib/ui.js';
@@ -94,6 +94,9 @@ export function openSettings() {
     <div><button class="btn small" type="button" id="guide">Personnaliser mon expérience</button></div>
   </div>
   <div class="card stack">
+    <label class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px"><span><b style="font-weight:600">Me proposer un check-in quand ma journée change</b><br><span class="lead" style="font-size:13px">Quand tu modifies ton réel, au plus une fois toutes les deux heures.</span></span><input type="checkbox" id="nudgeOn" ${S.nudge.off ? '' : 'checked'}></label>
+  </div>
+  <div class="card stack">
     <p class="lead" style="margin:0">Une copie de ton journal dans un fichier, à garder où tu veux.</p>
     <button class="btn" type="button" id="exp">Télécharger une sauvegarde</button>
     <label class="btn ghost" style="text-align:center;cursor:pointer">Restaurer une sauvegarde<input type="file" id="imp" accept="application/json,.json" hidden></label>
@@ -101,11 +104,12 @@ export function openSettings() {
   <div class="card stack">
     <div id="wipeZone"><button class="link danger" type="button" id="wipe">Tout effacer</button></div>
   </div>
-  <p class="lead" style="margin:0;font-size:12px">Auror-Agenda v0.13.1 · le planner qui ne te juge pas · Nahara</p>
+  <p class="lead" style="margin:0;font-size:12px">Auror-Agenda v0.14.0 · le planner qui ne te juge pas · Nahara</p>
   <button class="btn ghost small" type="button" id="close">Fermer</button>`, sh => {
     const q = s => sh.querySelector(s);
     q('#close').onclick = closeSheet;
     bindAccount(sh);
+    q('#nudgeOn').onchange = e => { S.nudge.off = !e.target.checked; save(); toast(e.target.checked ? 'Propositions de check-in activées' : 'Plus de proposition de check-in'); };
     q('#guide').onclick = () => { closeSheet(); startGuide(); };
     q('#exp').onclick = () => { download(`aurora-sauvegarde-${today()}.json`, exportJSON()); toast('Sauvegarde téléchargée'); };
     q('#imp').onchange = async e => {

@@ -4,6 +4,7 @@
 // - 'review' : la clôture du soir, le plan resserré sur la journée, chaque bloc à qualifier
 
 import { app, render } from '../app.js';
+import { noteRealEdit } from './nudge.js';
 import { S, save, uid, removeById, isLocked, lockDay, planBlocks, realBlocks, realOf, setStatus, setReplacement, themes, theme } from '../data/store.js';
 import { H0, H1, DAYS, DAYS_L, hm, dur, nowMin, today, mondayOf, weekDates, addDays, dayNum, r15, toTime } from '../lib/time.js';
 import { $, esc, openSheet, closeSheet, toast, timeField, readTime, onTime, energyCol } from '../lib/ui.js';
@@ -178,7 +179,7 @@ if (typeof document !== 'undefined') {
     if (!pinch || e.touches.length >= 2) return;
     const { el, b, ne } = pinch; pinch = null; drag.active = false; el.classList.remove('lifted');
     justDragged = true; setTimeout(() => (justDragged = false), 400);
-    if (ne !== b.end) { b.end = ne; save(); render(); toast(`${b.title} : ${hm(b.start)}–${hm(ne)} (${dur(ne - b.start)})`); }
+    if (ne !== b.end) { b.end = ne; save(); render(); toast(`${b.title} : ${hm(b.start)}–${hm(ne)} (${dur(ne - b.start)})`); if (b.layer === 'real') noteRealEdit(b.date); }
   });
 }
 
@@ -226,10 +227,10 @@ function bindDrag(v) {
       if (b.fixed) { toast('Bloc fixe : il ne bouge pas'); return; }
       if (s.mode === 'resize') {
         const ne = +el.dataset.ne;
-        if (!isNaN(ne) && ne !== b.end) { b.end = ne; save(); render(); toast(`${b.title} : ${hm(b.start)}–${hm(b.end)}`); }
+        if (!isNaN(ne) && ne !== b.end) { b.end = ne; save(); render(); toast(`${b.title} : ${hm(b.start)}–${hm(b.end)}`); if (b.layer === 'real') noteRealEdit(b.date); }
       } else {
         const ns = +el.dataset.ns;
-        if (!isNaN(ns) && ns !== b.start) { const len = b.end - b.start; b.start = ns; b.end = ns + len; save(); render(); toast(`${b.title} déplacé à ${hm(ns)}`); }
+        if (!isNaN(ns) && ns !== b.start) { const len = b.end - b.start; b.start = ns; b.end = ns + len; save(); render(); toast(`${b.title} déplacé à ${hm(ns)}`); if (b.layer === 'real') noteRealEdit(b.date); }
         else el.style.transform = '';
       }
     });
@@ -342,9 +343,10 @@ export function editBlock(b, layer = 'plan', pre = {}) {
       } else Object.assign(b, rec);
       save(); closeSheet(); render();
       toast(fromTask ? `« ${title} » placée à ${hm(s)}` : isNew ? (real ? 'Ajouté au réel' : 'Bloc ajouté') : 'Bloc mis à jour');
+      if (real) noteRealEdit(rec.date);
     };
     const del = q('#bDel');
-    del && (del.onclick = () => { removeById('blocks', b.id); save(); closeSheet(); render(); toast(real ? 'Retiré du réel' : 'Bloc supprimé'); });
+    del && (del.onclick = () => { removeById('blocks', b.id); save(); closeSheet(); render(); toast(real ? 'Retiré du réel' : 'Bloc supprimé'); if (real) noteRealEdit(b.date); });
     const back = q('#bBack');
     back && (back.onclick = () => { removeById('blocks', b.id); S.tasks.push({ id: uid(), title: b.title, created: today() }); save(); closeSheet(); render(); toast('Remise dans tes tâches'); });
   });

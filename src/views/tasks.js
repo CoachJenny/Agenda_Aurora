@@ -3,6 +3,7 @@
 // La cocher sans la placer : on dit quand et combien de temps, et elle va dans le réel.
 
 import { app, render, go } from '../app.js';
+import { noteRealEdit } from './nudge.js';
 import { S, save, uid, removeById, addTasks, lockDay, themes } from '../data/store.js';
 import { H1, hm, nowMin, today, addDays, longDate } from '../lib/time.js';
 import { esc, openSheet, closeSheet, toast, timeField, readTime } from '../lib/ui.js';
@@ -94,6 +95,7 @@ function doneSheet(t) {
       removeById('tasks', t.id);
       if (app.placing === t.id) app.placing = null;
       save(); closeSheet(); render(); toast(`Noté dans ta journée vécue, ${hm(s)}`);
+      noteRealEdit(date);
     };
   });
 }
