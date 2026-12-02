@@ -277,7 +277,9 @@ body.in-guide .pulse{display:none}
 .guide{display:flex;flex-direction:column;gap:16px;padding-top:6px}
 .gprog{display:flex;gap:5px;margin-top:8px}
 .gprog span{flex:1;height:4px;border-radius:999px;background:var(--surface-2)}
-.gprog span.done{background:var(--violet)}
+.gprog span.done,.gprog button.done{background:var(--violet)}
+.gprog button{flex:1;height:4px;border-radius:999px;border:0;padding:0;cursor:pointer;position:relative}
+.gprog button::after{content:'';position:absolute;inset:-10px 0}
 .gprog span.cur{background:var(--btn-gradient)}
 .gbody h2{margin-top:6px}
 .g-eyebrow{font-family:var(--display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--violet);margin:6px 0 0}
