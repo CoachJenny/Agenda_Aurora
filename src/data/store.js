@@ -91,7 +91,7 @@ export const themes = () => S.themes;
 export const theme = id => S.themes.find(t => t.id === id) || DEFAULT_THEMES.find(t => t.id === id) || FALLBACK;
 
 // ---------- Le point du soir ----------
-export const eveningHour = () => S.profile.eveningHour ?? 19 * 60 + 30;
+export const eveningHour = () => S.profile.eveningHour ?? 20 * 60 + 30;
 // Où ouvrir l'appli selon le moment : le matin s'il n'a pas été fait, le soir après l'heure choisie, sinon l'accueil.
 export function landing() {
   if (!hasAnyData()) return 'accueil';

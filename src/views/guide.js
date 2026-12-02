@@ -35,7 +35,7 @@ export function startGuide(focus = null) {
       themes: clone(S.themes),
       prios: [...weekPrios(mondayOf(today()))],
       wbTags: clone(S.wbTags),
-      eveningHour: S.profile.eveningHour ?? 19 * 60 + 30
+      eveningHour: S.profile.eveningHour ?? 20 * 60 + 30
     }
   };
   go('guide');
